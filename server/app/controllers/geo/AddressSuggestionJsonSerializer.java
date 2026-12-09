@@ -72,7 +72,7 @@ public final class AddressSuggestionJsonSerializer {
     var computedPayloadSignature =
         CryptographicUtils.sign(node.getSerializedPayload(), signingSecret);
 
-    if (!computedPayloadSignature.equals(node.getSignature())) {
+    if (!CryptographicUtils.constantTimeEquals(computedPayloadSignature, node.getSignature())) {
       throw new BadRequestException("Address suggestion node signature invalid");
     }
 

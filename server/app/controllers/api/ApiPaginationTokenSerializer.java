@@ -70,7 +70,7 @@ public final class ApiPaginationTokenSerializer {
     var computedPayloadSignature =
         CryptographicUtils.sign(token.getSerializedPayload(), signingSecret);
 
-    if (!computedPayloadSignature.equals(token.getSignature())) {
+    if (!CryptographicUtils.constantTimeEquals(computedPayloadSignature, token.getSignature())) {
       throw new BadApiRequestException("Page token signature invalid");
     }
 

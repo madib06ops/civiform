@@ -17,6 +17,7 @@ import org.pac4j.core.exception.BadCredentialsException;
 import org.pac4j.play.PlayWebContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import services.CryptographicUtils;
 import services.apikey.ApiKeyService;
 
 /**
@@ -107,7 +108,8 @@ public final class ApiAuthenticator implements Authenticator {
     }
 
     String saltedCredentialsSecret = apiKeyService.get().salt(credentials.getPassword());
-    if (!saltedCredentialsSecret.equals(apiKey.getSaltedKeySecret())) {
+    if (!CryptographicUtils.constantTimeEquals(
+        apiKey.getSaltedKeySecret(), saltedCredentialsSecret)) {
       throwUnauthorized(context.webContext(), "Invalid secret for key ID: " + keyId);
     }
 
