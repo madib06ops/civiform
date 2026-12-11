@@ -119,6 +119,23 @@ export const localizeString = (message: string, params: string[] = []) => {
 }
 
 /**
+ * Returns the URL when it is an http(s) URL, and null otherwise.
+ *
+ * GeoJSON is served by an endpoint outside CiviForm, so a location's details URL property can
+ * hold any scheme, and the URL parser accepts all of them. A `javascript:` URL runs in the
+ * applicant's page when the link is followed, so only the two web schemes are used as a link
+ * target.
+ */
+export const httpUrlOrNull = (url: string): string | null => {
+  try {
+    const protocol = new URL(url).protocol
+    return protocol === 'http:' || protocol === 'https:' ? url : null
+  } catch {
+    return null
+  }
+}
+
+/**
  * Calculates the center point of a GeoJSON FeatureCollection by finding
  * the geographic centroid (average position) of all Point features.
  *

@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest'
 import {FeatureCollection} from 'geojson'
-import {calculateMapCenter} from '@/mapquestion/map_util'
+import {calculateMapCenter, httpUrlOrNull} from '@/mapquestion/map_util'
 
 describe('calculateMapCenter', () => {
   it('returns null for empty FeatureCollection', () => {
@@ -311,5 +311,28 @@ describe('calculateMapCenter', () => {
     const result = calculateMapCenter(geoJson)
 
     expect(result).toBeNull()
+  })
+})
+
+describe('httpUrlOrNull', () => {
+  it('returns http and https URLs', () => {
+    expect(httpUrlOrNull('https://example.com/details')).toEqual(
+      'https://example.com/details',
+    )
+    expect(httpUrlOrNull('http://example.com/details')).toEqual(
+      'http://example.com/details',
+    )
+  })
+
+  it('returns null for schemes that run in the page', () => {
+    expect(httpUrlOrNull('javascript:alert(document.cookie)')).toBeNull()
+    expect(httpUrlOrNull('JavaScript:alert(1)')).toBeNull()
+    expect(httpUrlOrNull('data:text/html,<script>alert(1)</script>')).toBeNull()
+  })
+
+  it('returns null for values that are not absolute URLs', () => {
+    expect(httpUrlOrNull('')).toBeNull()
+    expect(httpUrlOrNull('/details')).toBeNull()
+    expect(httpUrlOrNull('example.com/details')).toBeNull()
   })
 })

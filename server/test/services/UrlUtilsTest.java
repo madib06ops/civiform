@@ -45,4 +45,32 @@ public final class UrlUtilsTest {
     assertThatThrownBy(() -> UrlUtils.checkIsRelativeUrl("/\\example.com"))
         .isInstanceOf(IllegalArgumentException.class);
   }
+
+  @Test
+  public void httpUrlOrEmpty_httpUrls_returnsUrl() {
+    assertThat(UrlUtils.httpUrlOrEmpty("https://example.com/details"))
+        .isEqualTo("https://example.com/details");
+    assertThat(UrlUtils.httpUrlOrEmpty("http://example.com/details"))
+        .isEqualTo("http://example.com/details");
+    assertThat(UrlUtils.httpUrlOrEmpty("HTTPS://example.com")).isEqualTo("HTTPS://example.com");
+    assertThat(UrlUtils.httpUrlOrEmpty(" https://example.com ")).isEqualTo("https://example.com");
+  }
+
+  @Test
+  public void httpUrlOrEmpty_schemeRunsInPage_returnsEmpty() {
+    // These run in the page that links to them rather than navigating away.
+    assertThat(UrlUtils.httpUrlOrEmpty("javascript:alert(document.cookie)")).isEmpty();
+    assertThat(UrlUtils.httpUrlOrEmpty("JavaScript:alert(1)")).isEmpty();
+    assertThat(UrlUtils.httpUrlOrEmpty("\tjavascript:alert(1)")).isEmpty();
+    assertThat(UrlUtils.httpUrlOrEmpty("data:text/html,<script>alert(1)</script>")).isEmpty();
+  }
+
+  @Test
+  public void httpUrlOrEmpty_notAnAbsoluteHttpUrl_returnsEmpty() {
+    assertThat(UrlUtils.httpUrlOrEmpty(null)).isEmpty();
+    assertThat(UrlUtils.httpUrlOrEmpty("")).isEmpty();
+    assertThat(UrlUtils.httpUrlOrEmpty("/details")).isEmpty();
+    assertThat(UrlUtils.httpUrlOrEmpty("//example.com")).isEmpty();
+    assertThat(UrlUtils.httpUrlOrEmpty("example.com/details")).isEmpty();
+  }
 }

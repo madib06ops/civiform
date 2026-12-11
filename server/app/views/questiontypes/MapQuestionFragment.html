@@ -158,7 +158,7 @@
             th:with="locationId='location-' + ${mapId} + ${iterator.index},
                       locationName=${feature.properties().get(mapQuestion.getNameValue())},
                       locationAddress=${feature.properties().get(mapQuestion.getAddressValue())},
-                      locationUrl=${feature.properties().get(mapQuestion.getDetailsUrlValue())},
+                      locationUrl=${mapQuestion.getLocationDetailsUrl(feature)},
                       ariaLabelForNewTabs=#{link.opensNewTabSr},
                       featureId=${feature.id}"
             th:data-feature-id="${featureId}"

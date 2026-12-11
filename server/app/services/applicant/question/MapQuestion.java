@@ -10,8 +10,10 @@ import java.util.Optional;
 import services.MessageKey;
 import services.ObjectMapperSingleton;
 import services.Path;
+import services.UrlUtils;
 import services.applicant.ApplicantData;
 import services.applicant.ValidationErrorMessage;
+import services.geojson.Feature;
 import services.question.LocalizedQuestionSetting;
 import services.question.MapSettingType;
 import services.question.types.MapQuestionDefinition;
@@ -92,6 +94,16 @@ public final class MapQuestion extends AbstractQuestion {
   public String getDetailsUrlValue() {
     return getSettingKey(
         applicantData.preferredLocale(), MapSettingType.LOCATION_DETAILS_URL_GEO_JSON_KEY);
+  }
+
+  /**
+   * Returns the details URL that {@code feature} carries for the details URL key, or an empty
+   * string when it is not an http(s) URL. GeoJSON is served by an endpoint outside CiviForm, so the
+   * property can hold any scheme, and a scheme such as {@code javascript:} would run in the
+   * applicant's page when the link is followed.
+   */
+  public String getLocationDetailsUrl(Feature feature) {
+    return UrlUtils.httpUrlOrEmpty(feature.properties().get(getDetailsUrlValue()));
   }
 
   public LocalizedQuestionSetting getTagSetting() {

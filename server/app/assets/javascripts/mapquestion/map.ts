@@ -59,6 +59,7 @@ import {
   CF_LOCATION_CHECKBOX,
   hasReachedMaxSelections,
   calculateMapCenter,
+  httpUrlOrNull,
   POPUP_LAYER,
   CF_LOCATION_CHECKBOX_INPUT,
 } from '@/mapquestion/map_util'
@@ -209,18 +210,18 @@ const createPopupContent = (
   }
 
   if (detailsUrl) {
-    try {
-      new URL(detailsUrl) // Validate URL format
+    const safeDetailsUrl = httpUrlOrNull(detailsUrl)
+    if (safeDetailsUrl === null) {
+      console.warn('Unsupported URL, skipping link:', detailsUrl)
+    } else {
       const linkElement = templateContent
         .namedItem(CF_POPUP_CONTENT_LOCATION_LINK)
         ?.cloneNode(true) as HTMLAnchorElement
-      linkElement.href = detailsUrl
+      linkElement.href = safeDetailsUrl
       linkElement.ariaLabel = localizeString(getMessages().locationLinkTextSr, [
         name,
       ])
       popupContent.appendChild(linkElement)
-    } catch {
-      console.warn('Invalid URL format, skipping link:', detailsUrl)
     }
   }
 
