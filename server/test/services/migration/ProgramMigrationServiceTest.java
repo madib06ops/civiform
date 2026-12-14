@@ -209,6 +209,43 @@ public final class ProgramMigrationServiceTest extends ResetPostgres {
   }
 
   @Test
+  public void deserialize_malformattedJson_errorShowsTheJsonBeingImported() {
+    ErrorAnd<ProgramMigrationWrapper, String> result =
+        service.deserialize("{\"programMigrationMarker\" : 1");
+
+    assertThat(result.isError()).isTrue();
+    String error = result.getErrors().stream().findFirst().get();
+    assertThat(error).contains("JSON is incorrectly formatted");
+    // The import page shows this error to the admin who pasted the JSON, so it names the spot in
+    // that JSON that could not be parsed.
+    assertThat(error).contains("programMigrationMarker");
+  }
+
+  @Test
+  public void constructor_leavesTheSharedObjectMapperRedactingParseErrorSources() {
+    ObjectMapper sharedObjectMapper = instanceOf(ObjectMapper.class);
+
+    ProgramMigrationService unused =
+        new ProgramMigrationService(
+            instanceOf(ApplicationStatusesRepository.class),
+            sharedObjectMapper,
+            instanceOf(ProgramRepository.class),
+            instanceOf(QuestionRepository.class),
+            instanceOf(QuestionService.class),
+            instanceOf(VersionRepository.class),
+            instanceOf(TransactionManager.class),
+            instanceOf(UniqueAdminNameGenerator.class));
+
+    // Every other caller shares this mapper, and the documents they parse hold applicant data and
+    // third party payloads, so their parse errors must not quote what failed to parse.
+    JsonProcessingException thrown =
+        assertThrows(
+            JsonProcessingException.class,
+            () -> sharedObjectMapper.readTree("{\"applicantName\" : \"Jane Doe\""));
+    assertThat(thrown.getMessage()).doesNotContain("Jane Doe");
+  }
+
+  @Test
   public void deserialize_notEnoughInfoToCreateProgramDef_returnsError() {
     ErrorAnd<ProgramMigrationWrapper, String> result =
         service.deserialize(

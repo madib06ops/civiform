@@ -6,8 +6,6 @@ import auth.ProgramAcls;
 import com.fasterxml.jackson.core.JsonParser.Feature;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.guava.GuavaModule;
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
@@ -37,6 +35,7 @@ import repository.TransactionManager;
 import repository.VersionRepository;
 import services.CiviFormError;
 import services.ErrorAnd;
+import services.ObjectMapperSingleton;
 import services.program.BlockDefinition;
 import services.program.ProgramDefinition;
 import services.program.ProgramType;
@@ -54,6 +53,13 @@ import services.statuses.StatusDefinitions;
  */
 public final class ProgramMigrationService {
   private static final Logger logger = LoggerFactory.getLogger(ProgramMigrationService.class);
+
+  // ObjectMapperSingleton's instance is shared by the whole application, so this configures a
+  // copy. INCLUDE_SOURCE_IN_LOCATION puts the document being parsed into parse error messages,
+  // which Jackson disables by default; we want it only for the JSON an admin pastes into the
+  // program import page, where the error is shown back to that admin.
+  private static final ObjectMapper IMPORT_OBJECT_MAPPER =
+      ObjectMapperSingleton.createCopy().configure(Feature.INCLUDE_SOURCE_IN_LOCATION, true);
 
   private final ApplicationStatusesRepository applicationStatusesRepository;
   private final ObjectMapper objectMapper;
@@ -74,12 +80,7 @@ public final class ProgramMigrationService {
       VersionRepository versionRepository,
       TransactionManager transactionManager,
       UniqueAdminNameGenerator uniqueAdminNameGenerator) {
-    // These extra modules let ObjectMapper serialize Guava types like ImmutableList.
-    this.objectMapper =
-        checkNotNull(objectMapper)
-            .registerModule(new GuavaModule())
-            .registerModule(new Jdk8Module())
-            .configure(Feature.INCLUDE_SOURCE_IN_LOCATION, true);
+    this.objectMapper = checkNotNull(objectMapper);
     this.applicationStatusesRepository = checkNotNull(applicationStatusesRepository);
     this.programRepository = checkNotNull(programRepository);
     this.questionRepository = checkNotNull(questionRepository);
@@ -136,7 +137,7 @@ public final class ProgramMigrationService {
       String programJson, ImmutableMap<String, String> duplicateHandling) {
     try {
       ProgramMigrationWrapper programMigrationWrapper =
-          objectMapper.readValue(programJson, ProgramMigrationWrapper.class);
+          IMPORT_OBJECT_MAPPER.readValue(programJson, ProgramMigrationWrapper.class);
       if (!duplicateHandling.isEmpty()) {
         programMigrationWrapper.setDuplicateQuestionHandlingOptions(
             duplicateHandling.entrySet().stream()
